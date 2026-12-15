@@ -52,8 +52,9 @@ export default function AdminReservations() {
   };
 
   // 予約データを読み込み
-  const loadReservations = async (authToken: string) => {
-    setIsLoading(true);
+  // showLoading=false の場合は「読み込み中」表示を出さず、スクロール位置を保ったまま更新する
+  const loadReservations = async (authToken: string, showLoading = true) => {
+    if (showLoading) setIsLoading(true);
     try {
       const response = await fetch('/api/admin/reservations', {
         headers: {
@@ -101,7 +102,7 @@ export default function AdminReservations() {
       });
 
       if (response.ok) {
-        await loadReservations(token);
+        await loadReservations(token, false);
       } else {
         const errorData = await response.json();
         alert(`エラー: ${errorData.error || '不明'}`);
@@ -129,7 +130,7 @@ export default function AdminReservations() {
       });
 
       if (response.ok) {
-        await loadReservations(token);
+        await loadReservations(token, false);
       } else {
         const errorData = await response.json();
         alert(`エラー: ${errorData.error || '不明'}`);
@@ -170,7 +171,7 @@ export default function AdminReservations() {
         const result = await response.json();
         console.log('API成功:', result);
         // データを再読み込み
-        await loadReservations(token);
+        await loadReservations(token, false);
       } else {
         const errorData = await response.json();
         console.error('APIエラー:', errorData);
@@ -197,6 +198,7 @@ export default function AdminReservations() {
       const dayOfWeek = date.getDay();
 
       days.push({
+        month: month + 1,
         day,
         date: dateStr,
         dayOfWeek,
@@ -284,12 +286,22 @@ export default function AdminReservations() {
       <main className="max-w-6xl mx-auto px-8 py-12">
         <div className="mb-6 flex justify-between items-center">
           <h2 className="text-2xl font-bold">予約状況</h2>
-          <button
-            onClick={() => loadReservations(token)}
-            className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
-          >
-            更新
-          </button>
+          <div className="flex gap-2">
+            <button
+              onClick={() =>
+                document.getElementById('next-month')?.scrollIntoView({ behavior: 'smooth' })
+              }
+              className="px-4 py-2 bg-white text-blue-600 border border-blue-500 rounded-lg hover:bg-blue-50 transition-colors"
+            >
+              {nextMonth + 1}月1日へ
+            </button>
+            <button
+              onClick={() => loadReservations(token)}
+              className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+            >
+              更新
+            </button>
+          </div>
         </div>
 
         {isLoading ? (
@@ -313,7 +325,7 @@ export default function AdminReservations() {
                   >
                     <div className="flex justify-between items-center mb-3">
                       <p className="font-bold text-lg">
-                        {dayInfo.day}日（{weekDayLabels[dayInfo.dayOfWeek]}）
+                        {dayInfo.month}月{dayInfo.day}日（{weekDayLabels[dayInfo.dayOfWeek]}）
                       </p>
                       <button
                         onClick={() => toggleDayAvailability(dayInfo.date, dayInfo.slots, fullyBlocked)}
@@ -393,7 +405,7 @@ export default function AdminReservations() {
             </div>
 
             {/* 来月 */}
-            <div className="bg-white rounded-lg shadow-lg p-6">
+            <div id="next-month" className="bg-white rounded-lg shadow-lg p-6 scroll-mt-4">
               <h3 className="text-xl font-bold mb-4">
                 {nextYear}年{nextMonth + 1}月
               </h3>
@@ -407,7 +419,7 @@ export default function AdminReservations() {
                   >
                     <div className="flex justify-between items-center mb-3">
                       <p className="font-bold text-lg">
-                        {dayInfo.day}日（{weekDayLabels[dayInfo.dayOfWeek]}）
+                        {dayInfo.month}月{dayInfo.day}日（{weekDayLabels[dayInfo.dayOfWeek]}）
                       </p>
                       <button
                         onClick={() => toggleDayAvailability(dayInfo.date, dayInfo.slots, fullyBlocked)}
