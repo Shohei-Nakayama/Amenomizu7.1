@@ -111,6 +111,34 @@ export default function AdminReservations() {
     }
   };
 
+  // 選択した枠を含めて3時間分（3枠）を一括で予約不可にする
+  const blockThreeHours = async (dateStr: string, slots: string[], time: string) => {
+    const index = slots.indexOf(time);
+    const targetSlots = slots
+      .slice(index, index + 3)
+      .filter((t) => getReservationStatus(dateStr, t).status !== 'reserved');
+
+    try {
+      const response = await fetch('/api/admin/block-day', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ date: dateStr, slots: targetSlots, status: 'blocked' }),
+      });
+
+      if (response.ok) {
+        await loadReservations(token);
+      } else {
+        const errorData = await response.json();
+        alert(`エラー: ${errorData.error || '不明'}`);
+      }
+    } catch (error) {
+      alert(`エラー: ${error}`);
+    }
+  };
+
   // 予約可/不可を切り替え
   const toggleAvailability = async (date: string, time: string, currentStatus: string) => {
     if (currentStatus === 'reserved') {
@@ -314,16 +342,28 @@ export default function AdminReservations() {
                                 <p className="text-xs font-semibold">{text}</p>
                               </div>
                               {statusData.status !== 'reserved' && (
-                                <button
-                                  onClick={() =>
-                                    toggleAvailability(dayInfo.date, time, statusData.status)
-                                  }
-                                  className="px-2 py-1 bg-white rounded border border-gray-300 hover:bg-gray-50 text-xs font-semibold"
-                                >
-                                  {statusData.status === 'blocked'
-                                    ? '予約可にする'
-                                    : '予約不可にする'}
-                                </button>
+                                <div className="flex flex-col gap-1 items-end">
+                                  <button
+                                    onClick={() =>
+                                      toggleAvailability(dayInfo.date, time, statusData.status)
+                                    }
+                                    className="px-2 py-1 bg-white rounded border border-gray-300 hover:bg-gray-50 text-xs font-semibold"
+                                  >
+                                    {statusData.status === 'blocked'
+                                      ? '予約可にする'
+                                      : '予約不可にする'}
+                                  </button>
+                                  {statusData.status === 'available' && dayInfo.slots.length > 1 && (
+                                    <button
+                                      onClick={() =>
+                                        blockThreeHours(dayInfo.date, dayInfo.slots, time)
+                                      }
+                                      className="px-2 py-1 bg-red-500 text-white rounded hover:bg-red-600 text-xs font-semibold"
+                                    >
+                                      ここから3時間不可
+                                    </button>
+                                  )}
+                                </div>
                               )}
                             </div>
 
@@ -396,16 +436,28 @@ export default function AdminReservations() {
                                 <p className="text-xs font-semibold">{text}</p>
                               </div>
                               {statusData.status !== 'reserved' && (
-                                <button
-                                  onClick={() =>
-                                    toggleAvailability(dayInfo.date, time, statusData.status)
-                                  }
-                                  className="px-2 py-1 bg-white rounded border border-gray-300 hover:bg-gray-50 text-xs font-semibold"
-                                >
-                                  {statusData.status === 'blocked'
-                                    ? '予約可にする'
-                                    : '予約不可にする'}
-                                </button>
+                                <div className="flex flex-col gap-1 items-end">
+                                  <button
+                                    onClick={() =>
+                                      toggleAvailability(dayInfo.date, time, statusData.status)
+                                    }
+                                    className="px-2 py-1 bg-white rounded border border-gray-300 hover:bg-gray-50 text-xs font-semibold"
+                                  >
+                                    {statusData.status === 'blocked'
+                                      ? '予約可にする'
+                                      : '予約不可にする'}
+                                  </button>
+                                  {statusData.status === 'available' && dayInfo.slots.length > 1 && (
+                                    <button
+                                      onClick={() =>
+                                        blockThreeHours(dayInfo.date, dayInfo.slots, time)
+                                      }
+                                      className="px-2 py-1 bg-red-500 text-white rounded hover:bg-red-600 text-xs font-semibold"
+                                    >
+                                      ここから3時間不可
+                                    </button>
+                                  )}
+                                </div>
                               )}
                             </div>
 
